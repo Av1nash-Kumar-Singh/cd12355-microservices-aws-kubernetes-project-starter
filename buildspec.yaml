@@ -1,0 +1,22 @@
+version: 0.2
+
+env:
+  shell: bash
+
+phases:
+  pre_build:
+    commands:
+      - set -euo pipefail
+      - REGISTRY="${ECR_REPOSITORY_URI%%/*}"
+      - IMAGE_TAG="1.0.${CODEBUILD_BUILD_NUMBER}"
+      - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "$REGISTRY"
+
+  build:
+    commands:
+      - docker build -t coworking-analytics:build ./analytics
+      - docker tag coworking-analytics:build "$ECR_REPOSITORY_URI:$IMAGE_TAG"
+
+  post_build:
+    commands:
+      - test "$CODEBUILD_BUILD_SUCCEEDING" = "1" || exit 1
+      - docker push "$ECR_REPOSITORY_URI:$IMAGE_TAG"
